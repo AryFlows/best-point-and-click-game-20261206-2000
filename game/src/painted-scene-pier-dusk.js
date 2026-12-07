@@ -1,8 +1,19 @@
-// The painted pier at Tanjung Senja (Cape Dusk): sky, sea, ferry, planks,
-// the tide clock on its post, crates, bench, lanterns and gulls.
+// The painted pier at Tanjung Senja (Cape Dusk): a layered dusk
+// sky with early stars, a shimmering sea, the waiting ferry, grain-
+// textured planks, the tide clock with Roman numerals, crates,
+// bench, dock lanterns that light one by one, and gulls.
 // Everything is drawn with canvas paths — no image files, no network.
 
-import { PALETTE } from './config-game-tuning.js';
+import { PALETTE, DUSK_DEEP } from './config-game-tuning.js';
+import { drawClockFaceWithHands } from './puzzle-clock-hands.js';
+import { DOCK_LANTERNS, drawLanternLightPools } from './puzzle-lantern-chain.js';
+
+// Deterministic pseudo-random from an integer seed, so stars and
+// wood grain sit in the same place every frame (and every screenshot).
+function seededUnit(seed) {
+  const v = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
 
 function roundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -19,24 +30,47 @@ function roundedRect(ctx, x, y, w, h, r) {
 }
 
 export function drawDuskSkySea(ctx, state, t) {
+  // A four-stop dusk: indigo zenith melting through teal and rose
+  // into the amber band where the sun is setting.
   const sky = ctx.createLinearGradient(0, 0, 0, 330);
-  sky.addColorStop(0, PALETTE.skyTop);
-  sky.addColorStop(0.55, PALETTE.skyMid);
+  sky.addColorStop(0, DUSK_DEEP.skyZenith);
+  sky.addColorStop(0.34, PALETTE.skyTop);
+  sky.addColorStop(0.62, PALETTE.skyMid);
+  sky.addColorStop(0.84, DUSK_DEEP.skyRose);
   sky.addColorStop(1, PALETTE.skyGlow);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 1280, 330);
 
+  // Early stars pricking through the zenith, twinkling faintly.
+  for (let i = 0; i < 70; i++) {
+    const sx = seededUnit(i * 3 + 1) * 1280;
+    const sy = seededUnit(i * 3 + 2) * 150;
+    const twinkle = 0.35 + 0.4 * Math.abs(Math.sin(t * 1.3 + i * 1.7));
+    ctx.globalAlpha = twinkle * (1 - sy / 190);
+    ctx.fillStyle = DUSK_DEEP.star;
+    const r = seededUnit(i * 3 + 3) > 0.82 ? 2 : 1.2;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
   // Low sun with a soft halo, sitting just above the horizon left of centre.
   const sunX = 470;
-  const sunY = 292;
-  const halo = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 190);
-  halo.addColorStop(0, 'rgba(255,233,176,0.85)');
+  const sunY = 296;
+  const halo = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 230);
+  halo.addColorStop(0, 'rgba(255,233,176,0.9)');
+  halo.addColorStop(0.5, 'rgba(246,193,119,0.35)');
   halo.addColorStop(1, 'rgba(255,233,176,0)');
   ctx.fillStyle = halo;
-  ctx.fillRect(sunX - 200, sunY - 200, 400, 400);
+  ctx.fillRect(sunX - 240, sunY - 240, 480, 480);
   ctx.fillStyle = PALETTE.sunCore;
   ctx.beginPath();
-  ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
+  ctx.arc(sunX, sunY, 36, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,214,150,0.65)';
+  ctx.beginPath();
+  ctx.arc(sunX, sunY + 10, 36, 0, Math.PI);
   ctx.fill();
 
   // Distant headland and lighthouse silhouette on the right horizon.
@@ -56,21 +90,34 @@ export function drawDuskSkySea(ctx, state, t) {
   ctx.arc(1126, 217, 5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Sea with a glitter path under the sun.
+  // Sea with a glitter path under the sun: three shimmer layers —
+  // a bright core, scattered sparkles, and dark wave bands between.
   const sea = ctx.createLinearGradient(0, 330, 0, 500);
   sea.addColorStop(0, PALETTE.seaLight);
+  sea.addColorStop(0.55, '#2c7384');
   sea.addColorStop(1, PALETTE.seaDeep);
   ctx.fillStyle = sea;
   ctx.fillRect(0, 330, 1280, 175);
+  ctx.fillStyle = 'rgba(20,52,66,0.35)';
+  for (let i = 0; i < 5; i++) {
+    const yy = 356 + i * 30 + Math.sin(t * 0.7 + i * 2.2) * 3;
+    ctx.fillRect(0, yy, 1280, 5);
+  }
   ctx.fillStyle = PALETTE.glitter;
-  for (let i = 0; i < 46; i++) {
-    const yy = 338 + i * 3.4;
+  for (let i = 0; i < 52; i++) {
+    const yy = 338 + i * 3.1;
     const spread = 26 + i * 3.1;
     const wobble = Math.sin(t * 1.7 + i * 1.93) * 9;
     const len = 14 + ((i * 37) % 26);
-    ctx.globalAlpha = 0.5 - i * 0.006;
+    ctx.globalAlpha = 0.55 - i * 0.006;
     ctx.fillRect(sunX - spread / 2 + wobble, yy, len, 2.4);
     ctx.fillRect(sunX + spread / 4 - wobble, yy + 1.4, len * 0.7, 2);
+  }
+  for (let i = 0; i < 40; i++) {
+    const gx = seededUnit(i * 7 + 11) * 1280;
+    const gy = 340 + seededUnit(i * 7 + 12) * 150;
+    ctx.globalAlpha = 0.14 + 0.16 * Math.abs(Math.sin(t * 2.2 + i * 2.9));
+    ctx.fillRect(gx, gy, 10 + seededUnit(i * 7 + 13) * 18, 1.8);
   }
   ctx.globalAlpha = 1;
 
@@ -89,11 +136,27 @@ export function drawDuskSkySea(ctx, state, t) {
 }
 
 export function drawFerrySilhouette(ctx, state, t) {
-  // The evening ferry waits in the dusk mist; after the bell it draws closer.
+  // The evening ferry waits in the dusk mist; the bell turns her
+  // toward the pier, and both lanterns lit draw her all the way in.
   const approach = state.flags.ending ? 1 : state.ferryApproach || 0;
-  const fx = 248 + approach * 6;
-  const fy = 348 + approach * 32;
-  const s = 0.72 + approach * 0.62;
+  // She swings in from the left and grows large, clear of the
+  // ending card, so her lit windows read at thumbnail size.
+  const fx = 248 - approach * 108;
+  const fy = 348 + approach * 2;
+  const s = 0.72 + approach * 0.8;
+  // Her reflection shimmers on the water under the hull.
+  ctx.save();
+  ctx.globalAlpha = 0.3;
+  ctx.fillStyle = '#24404e';
+  ctx.beginPath();
+  ctx.ellipse(fx, fy + 56 * s + 8, 92 * s, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.glitter;
+  for (let i = 0; i < 8; i++) {
+    ctx.globalAlpha = 0.3 - i * 0.03;
+    ctx.fillRect(fx - 60 + Math.sin(t * 2.4 + i * 2.6) * 10, fy + 58 * s + i * 4, 26, 2);
+  }
+  ctx.restore();
   ctx.save();
   ctx.translate(fx, fy + Math.sin(t * 1.1) * 2);
   ctx.scale(s, s);
@@ -105,11 +168,32 @@ export function drawFerrySilhouette(ctx, state, t) {
   ctx.lineTo(-66, 52);
   ctx.closePath();
   ctx.fill();
+  ctx.fillStyle = '#2e5064';
+  ctx.fillRect(-90, 22, 186, 5); // hull trim catching the last light
+  ctx.fillStyle = '#24404e';
   ctx.fillRect(-58, -2, 116, 28); // cabin
   ctx.fillRect(-70, -16, 140, 14); // roof
   ctx.fillRect(52, -40, 10, 26); // funnel
-  ctx.fillStyle = '#ffd98a'; // lit windows
+  ctx.fillStyle = '#8a5a3b';
+  ctx.fillRect(50, -44, 14, 5); // funnel cap
+  // Windows: dim while she waits, warm and bright once she steers
+  // for the lantern light — passengers visible as small silhouettes.
+  const windowsBright = approach > 0.05 || state.flags.bellRung;
+  ctx.fillStyle = windowsBright ? '#ffd98a' : '#c9a86a';
   for (let i = 0; i < 5; i++) ctx.fillRect(-46 + i * 24, 6, 12, 12);
+  if (windowsBright) {
+    ctx.fillStyle = 'rgba(36,64,78,0.85)';
+    ctx.beginPath();
+    ctx.arc(-40, 13, 3.4, 0, Math.PI * 2);
+    ctx.arc(8, 13, 3.4, 0, Math.PI * 2);
+    ctx.arc(44, 13, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    const winGlow = ctx.createRadialGradient(0, 12, 6, 0, 12, 86);
+    winGlow.addColorStop(0, 'rgba(255,217,138,0.4)');
+    winGlow.addColorStop(1, 'rgba(255,217,138,0)');
+    ctx.fillStyle = winGlow;
+    ctx.fillRect(-90, -70, 180, 160);
+  }
   // Bow lantern: small while waiting, flaring once the bell rings.
   const lampR = state.flags.bellRung ? 26 : 12;
   const lamp = ctx.createRadialGradient(88, 8, 2, 88, 8, lampR * 2.4);
@@ -148,6 +232,36 @@ export function drawPierPlanks(ctx, state, t) {
     ctx.lineTo(1280, y);
     ctx.stroke();
   }
+  // Wood grain and nail heads: each plank reads as weathered timber,
+  // and a wet sheen runs along the water edge of the deck.
+  ctx.strokeStyle = 'rgba(80,48,22,0.4)';
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i < 90; i++) {
+    const gx = seededUnit(i * 5 + 21) * 1260 + 10;
+    const gy = 442 + seededUnit(i * 5 + 22) * 168;
+    const glen = 26 + seededUnit(i * 5 + 23) * 60;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.quadraticCurveTo(gx + glen / 2, gy + 2.4, gx + glen, gy);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(40,26,14,0.7)';
+  for (let r = 0; r < 6; r++) {
+    for (let i = 0; i <= 16; i++) {
+      const xTop = 640 + (i - 8) * 46;
+      const xBot = 640 + (i - 8) * 96;
+      const y = 450 + r * 28;
+      const nx = xTop + (xBot - xTop) * ((y - 434) / 186);
+      ctx.beginPath();
+      ctx.arc(nx + 5, y + 4, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const sheen = ctx.createLinearGradient(0, 432, 0, 470);
+  sheen.addColorStop(0, 'rgba(255,233,176,0.22)');
+  sheen.addColorStop(1, 'rgba(255,233,176,0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 432, 1280, 38);
   // Posts and a sagging rope along the water edge.
   ctx.fillStyle = PALETTE.pierWoodDark;
   for (const px of [40, 300, 560, 830, 1240]) ctx.fillRect(px, 438, 14, 60);
@@ -171,6 +285,20 @@ export function drawPierPlanks(ctx, state, t) {
     ctx.globalAlpha = 0.65 + Math.sin(t * 3) * 0.3;
     ctx.beginPath();
     ctx.arc(196, 436, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  } else if (!state.flags.hasMatches) {
+    // The matchbox peeks from the top crate, red tips catching light.
+    ctx.fillStyle = '#b5522f';
+    ctx.fillRect(180, 366, 30, 13);
+    ctx.fillStyle = '#fff6e3';
+    ctx.font = 'bold 7px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('MATCHES', 195, 376);
+    ctx.fillStyle = PALETTE.glitter;
+    ctx.globalAlpha = 0.6 + Math.sin(t * 3.4) * 0.3;
+    ctx.beginPath();
+    ctx.arc(206, 364, 3.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
   }
@@ -239,50 +367,31 @@ export function drawTideClockTower(ctx, state, t) {
   ctx.closePath();
   ctx.fill();
 
-  // Clock face: stopped at dusk until wound; hands sweep while it wakes.
+  // Clock face: Roman numerals and the amber 6:40 tide mark. The
+  // hands show the puzzle's own state — stopped at 6:10, sweeping
+  // while wound, then wherever Mina sets them in the mini-puzzle.
   const faceY = 222;
-  ctx.fillStyle = PALETTE.clockRim;
-  ctx.beginPath();
-  ctx.arc(cx, faceY, 64, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = PALETTE.clockFace;
-  ctx.beginPath();
-  ctx.arc(cx, faceY, 54, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = PALETTE.ink;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.arc(cx + Math.sin(a) * 44, faceY - Math.cos(a) * 44, i % 3 === 0 ? 4 : 2.2, 0, Math.PI * 2);
-    ctx.fill();
+  let displayHands = state.hands || { hour: 6, minute: 10 };
+  if (state.clockWinding > 0) {
+    displayHands = { hour: 6, minute: Math.floor((10 + state.clockWinding * 290) % 60) };
   }
-  let minuteAngle;
-  let hourAngle;
+  const showTarget = state.flags.clockWound && !state.flags.handsSet;
+  drawClockFaceWithHands(ctx, cx, faceY, 54, displayHands, showTarget);
   if (state.flags.clockRunning) {
-    minuteAngle = t * 2.4;
-    hourAngle = 5.6 + t * 0.2;
-  } else if (state.clockWinding > 0) {
-    minuteAngle = state.clockWinding * 9;
-    hourAngle = 5.6 + state.clockWinding * 0.8;
-  } else {
-    minuteAngle = 3.6; // stopped: ten past six, the ferry's hour missed
-    hourAngle = 5.6;
+    // A thin second hand ticks around the set 6:40 face.
+    const secA = (t % 60) / 60 * Math.PI * 2;
+    ctx.strokeStyle = '#b5522f';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx, faceY);
+    ctx.lineTo(cx + Math.sin(secA) * 46, faceY - Math.cos(secA) * 46);
+    ctx.stroke();
   }
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(cx, faceY);
-  ctx.lineTo(cx + Math.sin(hourAngle) * 30, faceY - Math.cos(hourAngle) * 30);
-  ctx.stroke();
-  ctx.lineWidth = 3.4;
-  ctx.beginPath();
-  ctx.moveTo(cx, faceY);
-  ctx.lineTo(cx + Math.sin(minuteAngle) * 44, faceY - Math.cos(minuteAngle) * 44);
-  ctx.stroke();
-  ctx.fillStyle = PALETTE.selected;
-  ctx.beginPath();
-  ctx.arc(cx, faceY, 5, 0, Math.PI * 2);
-  ctx.fill();
+  // Tide marks carved under the face: LOW → HIGH, the keeper's gauge.
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('LOW · · · HIGH TIDE 6:40', cx, 292);
 
   // The winding crank below the face: rusty until oiled, turning while wound.
   const crankY = 300;
@@ -341,20 +450,50 @@ export function drawFerryBellAndLanterns(ctx, state, t) {
       ctx.stroke();
     }
   }
-  // Hanging lanterns along the pier; they flare when the clock wakes.
-  for (const lx of [330, 620, 1145]) {
-    const ly = lx === 1145 ? 330 : 392;
-    const lit = state.flags.clockRunning ? 1 : 0.55;
-    const glow = ctx.createRadialGradient(lx, ly, 4, lx, ly, 66 * lit + 20);
-    glow.addColorStop(0, `rgba(255,202,106,${0.75 * lit})`);
-    glow.addColorStop(1, 'rgba(255,202,106,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(lx - 90, ly - 90, 180, 180);
+  // The two dock lanterns hang dark until Mina lights them with the
+  // Matches — unlit glass reads grey-blue, lit glass flares amber
+  // with a halo (the light pools are poured by the lantern chain).
+  for (const lantern of DOCK_LANTERNS) {
+    const lit = state.flags[lantern.flag] === true;
+    const lx = lantern.x;
+    const ly = lantern.y;
+    ctx.strokeStyle = '#3a2c1c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(lx, ly - 44);
+    ctx.lineTo(lx, ly - 18);
+    ctx.stroke();
     ctx.fillStyle = '#3a2c1c';
-    ctx.fillRect(lx - 11, ly - 16, 22, 30);
-    ctx.fillStyle = PALETTE.lanternGlow;
-    ctx.fillRect(lx - 7, ly - 11, 14, 20);
+    ctx.fillRect(lx - 13, ly - 18, 26, 34);
+    ctx.fillRect(lx - 16, ly - 22, 32, 5);
+    if (lit) {
+      const flicker = 1 + Math.sin(t * 9 + lx) * 0.08;
+      ctx.fillStyle = PALETTE.lanternGlow;
+      ctx.fillRect(lx - 8, ly - 13, 16, 24);
+      ctx.fillStyle = '#fff3c4';
+      ctx.beginPath();
+      ctx.ellipse(lx, ly - 1, 3.6 * flicker, 6.4 * flicker, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = DUSK_DEEP.lanternDark;
+      ctx.fillRect(lx - 8, ly - 13, 16, 24);
+      ctx.fillStyle = 'rgba(180,210,220,0.35)';
+      ctx.fillRect(lx - 8, ly - 13, 5, 24);
+      // A pale "unlit" wick dot, so the dark lantern still reads.
+      ctx.fillStyle = '#2c2620';
+      ctx.fillRect(lx - 1.4, ly - 4, 2.8, 8);
+    }
   }
+  // Darma's bell-post lantern: tended every dusk, always burning.
+  const bellGlow = ctx.createRadialGradient(1145, 330, 4, 1145, 330, 58);
+  bellGlow.addColorStop(0, 'rgba(255,202,106,0.7)');
+  bellGlow.addColorStop(1, 'rgba(255,202,106,0)');
+  ctx.fillStyle = bellGlow;
+  ctx.fillRect(1087, 272, 116, 116);
+  ctx.fillStyle = '#3a2c1c';
+  ctx.fillRect(1134, 314, 22, 30);
+  ctx.fillStyle = PALETTE.lanternGlow;
+  ctx.fillRect(1138, 319, 14, 20);
   // Gulls drifting over the water.
   ctx.strokeStyle = '#f4ead2';
   ctx.lineWidth = 2.6;
@@ -371,16 +510,31 @@ export function drawFerryBellAndLanterns(ctx, state, t) {
 }
 
 export function drawDuskClouds(ctx, t) {
-  // Thin amber cloud bands catching the last light, drifting very slowly.
+  // Layered cloud bands: shadowed mauve bellies with rose-lit rims,
+  // drifting at three depths so the sky has weather, not wallpaper.
   ctx.save();
-  for (let i = 0; i < 5; i++) {
-    const y = 54 + i * 34;
-    const x = ((i * 317 + t * (4 + i)) % 1500) - 120;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(246,193,119,0.4)' : 'rgba(255,233,176,0.3)';
-    ctx.beginPath();
-    ctx.ellipse(x, y, 130 - i * 12, 11, 0, 0, Math.PI * 2);
-    ctx.ellipse(x + 70, y + 5, 80, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
+  for (let layer = 0; layer < 3; layer++) {
+    const speed = 3 + layer * 3.4;
+    const alpha = 0.34 + layer * 0.12;
+    for (let i = 0; i < 4; i++) {
+      const y = 46 + layer * 52 + i * 23 + seededUnit(layer * 9 + i) * 14;
+      const x = ((i * 389 + layer * 173 + t * speed) % 1560) - 160;
+      const w = 150 - layer * 22 - i * 9;
+      ctx.fillStyle = `rgba(138,90,107,${alpha})`;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 5, w, 10 + layer * 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + w * 0.5, y + 9, w * 0.62, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(246,193,119,${alpha + 0.14})`;
+      ctx.beginPath();
+      ctx.ellipse(x, y, w, 9 + layer * 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(x - w * 0.4, y - 4, w * 0.5, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(255,233,176,${alpha})`;
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.22, y - 5, w * 0.42, 5.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -390,6 +544,7 @@ export function drawPaintedPierScene(ctx, state, t) {
   drawDuskClouds(ctx, t);
   drawFerrySilhouette(ctx, state, t);
   drawPierPlanks(ctx, state, t);
+  drawLanternLightPools(ctx, state, t);
   drawTideClockTower(ctx, state, t);
   drawFerryBellAndLanterns(ctx, state, t);
 }

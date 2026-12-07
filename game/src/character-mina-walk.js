@@ -84,7 +84,8 @@ export function drawMinaCharacter(ctx, mina) {
   ctx.fillRect(swing - 4, -8, 13, 6);
   ctx.fillRect(-swing - 4, -8, 13, 6);
 
-  // Teal dress: a clear triangle silhouette.
+  // Teal dress: a clear triangle silhouette, with the keeper's
+  // apron over it — cream panel, stitched pocket, hem band.
   ctx.fillStyle = PALETTE.minaDress;
   ctx.beginPath();
   ctx.moveTo(-13, -86);
@@ -95,6 +96,21 @@ export function drawMinaCharacter(ctx, mina) {
   ctx.fill();
   ctx.fillStyle = '#177275';
   ctx.fillRect(-24, -40, 48, 6); // hem band
+  ctx.fillStyle = '#fdf3d8';
+  ctx.beginPath();
+  ctx.moveTo(-8, -78);
+  ctx.lineTo(8, -78);
+  ctx.lineTo(13, -42);
+  ctx.lineTo(-13, -42);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#d9c9a0';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(-5, -58, 10, 9); // apron pocket
+  ctx.fillStyle = '#b5522f';
+  ctx.beginPath();
+  ctx.arc(0, -53, 2.2, 0, Math.PI * 2); // pocket button: a tiny tide mark
+  ctx.fill();
 
   // Arms swinging against the legs.
   ctx.strokeStyle = PALETTE.minaSkin;
@@ -106,18 +122,33 @@ export function drawMinaCharacter(ctx, mina) {
   ctx.lineTo(17 - swing * 0.5, -52);
   ctx.stroke();
 
-  // Head, hair bun, amber scarf — Mina reads at a glance, even small.
+  // Head with a braided ponytail and ribbon, a striped amber scarf,
+  // and a wind-rosy cheek — Mina reads at a glance, even small.
   ctx.fillStyle = PALETTE.minaSkin;
   ctx.beginPath();
   ctx.arc(0, -100, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(232,140,160,0.55)';
+  ctx.beginPath();
+  ctx.arc(9, -95, 3.4, 0, Math.PI * 2); // rosy cheek
   ctx.fill();
   ctx.fillStyle = PALETTE.minaHair;
   ctx.beginPath();
   ctx.arc(-2, -108, 14, Math.PI * 0.95, Math.PI * 2.05);
   ctx.fill();
+  // Braid: three overlapping links swinging against the walk cycle.
+  const braidSway = mina.walking ? Math.sin(mina.walkPhase * 1.3) * 3 : Math.sin(performance.now() / 700) * 1.2;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(-13 - i * 1.6 + braidSway * (i * 0.4), -110 + i * 8, 5.4 - i * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#b5522f';
   ctx.beginPath();
-  ctx.arc(-13, -112, 7, 0, Math.PI * 2); // bun
+  ctx.arc(-15 + braidSway, -88, 3, 0, Math.PI * 2); // ribbon at the braid's end
   ctx.fill();
+  ctx.fillRect(-18 + braidSway, -90, 6, 3);
+  // Striped scarf: amber with a rust stripe and fringed ends.
   ctx.fillStyle = PALETTE.minaScarf;
   ctx.beginPath();
   ctx.moveTo(-12, -90);
@@ -126,11 +157,29 @@ export function drawMinaCharacter(ctx, mina) {
   ctx.lineTo(-4, -84);
   ctx.closePath();
   ctx.fill();
-  // One visible eye on the facing side.
+  ctx.strokeStyle = '#b5522f';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-9, -86);
+  ctx.lineTo(9, -86);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(3, -78);
+  ctx.lineTo(3, -73);
+  ctx.moveTo(6, -78);
+  ctx.lineTo(6, -73);
+  ctx.stroke();
+  // One visible eye on the facing side, with a lash flick.
   ctx.fillStyle = '#26303a';
   ctx.beginPath();
-  ctx.arc(6, -100, 2, 0, Math.PI * 2);
+  ctx.arc(6, -100, 2.1, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = '#26303a';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(7, -102);
+  ctx.lineTo(9.4, -103);
+  ctx.stroke();
   // The scarf tail flutters behind her while she walks.
   if (mina.walking) {
     const flutter = Math.sin(mina.walkPhase * 1.6) * 4;

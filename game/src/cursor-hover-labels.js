@@ -11,6 +11,16 @@ export function hoverLabelForHotspot(state, hotspot) {
   const f = state.flags;
   if (hotspot.id === 'bench' && !f.hasSpectacles && !f.spectaclesGiven) return 'Take Spectacles';
   if (hotspot.id === 'crates' && f.cratesExamined && !f.hasOil) return 'Take Oil Can';
+  if (hotspot.id === 'crates' && f.hasOil && !f.hasMatches) return 'Take Matches';
+  if (hotspot.id === 'clock' && f.clockWound && !f.handsSet) return 'Set the Hands to 6:40';
+  if (hotspot.id === 'clock' && f.oiled && f.hasKey && !f.clockWound) return 'Wind the Tide Clock';
+  if (hotspot.id === 'lanternwest' || hotspot.id === 'lanterneast') {
+    const lit = hotspot.id === 'lanternwest' ? f.lanternWestLit : f.lanternEastLit;
+    if (lit) return `Examine ${hotspot.label} (lit)`;
+    if (f.bellRung && f.hasMatches) return `Light ${hotspot.label}`;
+    if (f.bellRung) return `${hotspot.label} needs Matches`;
+    return `Examine ${hotspot.label} (unlit)`;
+  }
   if (hotspot.id === 'darma') return 'Talk to Darma';
   return `${hotspot.verb} ${hotspot.label}`;
 }

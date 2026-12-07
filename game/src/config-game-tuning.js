@@ -52,11 +52,29 @@ export const PALETTE = {
 
 export const FONT_STACK = '"Trebuchet MS", "Segoe UI", Verdana, sans-serif';
 
+// The story in eight beats: spectacles → chart → oil → wind →
+// hands to 6:40 → bell → lanterns → ferry home. The HUD banner
+// always names the current beat, and the repair checklist ticks
+// the four mechanical steps off beside it.
 export const OBJECTIVE_STAGES = [
   'Objective: Restart the tide clock before dark',
   'Objective: Find a way to free the rusted crank',
   'Objective: Help Darma read the tide chart',
   'Objective: Oil the crank, then wind the clock',
   'Objective: Wind the tide clock with the Brass Key',
-  'Objective: Ring the ferry home',
+  'Objective: Set the hands to high tide — 6:40',
+  'Objective: Light both dock lanterns',
+  'Objective: The ferry is coming home',
 ];
+
+// V2 palette additions: the deeper dusk the richer sky grades into,
+// and the green of a repair step ticked off.
+export const DUSK_DEEP = {
+  skyZenith: '#1d3a5f',
+  skyRose: '#e88ca0',
+  star: '#fff3d6',
+  cloudShade: '#8a5a6b',
+  checkGreen: '#9fe8a8',
+  chartRed: '#b5522f',
+  lanternDark: '#4a4238',
+};

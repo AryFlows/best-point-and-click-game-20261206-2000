@@ -99,6 +99,26 @@ export function createPierAmbience() {
         tone(784, 0.7, 'sine', 0.06, i * 0.85);
       }
     },
+    doubleBell() {
+      // Mina's promise kept: two full tolls, ferry then Sari's boat.
+      for (let toll = 0; toll < 2; toll++) {
+        for (let i = 0; i < 3; i++) {
+          tone(392, 1.6, 'sine', 0.22, toll * 2.2 + i * 0.85);
+          tone(587, 1.1, 'sine', 0.1, toll * 2.2 + i * 0.85);
+          tone(784, 0.7, 'sine', 0.06, toll * 2.2 + i * 0.85);
+        }
+      }
+    },
+    handTick() {
+      // The clock hands clicking into place, five minutes at a time.
+      tone(1500, 0.05, 'square', 0.06);
+      tone(1050, 0.06, 'square', 0.05, 0.05);
+    },
+    strike() {
+      // A match struck: a rasp, then the soft bloom of flame.
+      tone(2600, 0.12, 'sawtooth', 0.045, 0, 900);
+      tone(880, 0.3, 'sine', 0.05, 0.14, 1320);
+    },
     gull() {
       tone(1500, 0.3, 'sawtooth', 0.035, 0, 1050);
     },

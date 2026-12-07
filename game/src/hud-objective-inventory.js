@@ -4,6 +4,7 @@
 import { PALETTE, FONT_STACK, OBJECTIVE_STAGES } from './config-game-tuning.js';
 import { objectiveStageIndex, puzzleChainSpectaclesOilKeyClockBell } from './puzzle-tide-clock-chain.js';
 import { INVENTORY_ITEMS, drawInventoryIcon } from './inventory-pickup-use.js';
+import { darmaMemoryTag } from './dialogue-choices-memory.js';
 
 export const HUD_LAYOUT = {
   objective: { x: 0, y: 0, w: 1280, h: 46 },
@@ -103,6 +104,27 @@ export function drawDialogueBox(ctx, state) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(d.speaker, b.x + 28, b.y + 2);
+  // Darma's memory tag: while he speaks, the box itself shows what
+  // he remembers — the NPC-memory mechanic, visible at a glance.
+  if (d.speaker === 'Ferryman Darma') {
+    const tag = darmaMemoryTag(state);
+    if (tag) {
+      ctx.font = `bold 14.5px ${FONT_STACK}`;
+      const tagW = ctx.measureText(tag).width + 24;
+      const tagX = b.x + b.w - tagW - 14;
+      ctx.fillStyle = '#f6c177';
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(tagX, b.y - 14, tagW, 30, 9);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.ink;
+      ctx.textAlign = 'center';
+      ctx.fillText(tag, tagX + tagW / 2, b.y + 2);
+      ctx.textAlign = 'left';
+    }
+  }
   // The line itself, big enough to read at thumbnail size. Long lines
   // step down a size so three lines still fit above the choice row.
   ctx.fillStyle = PALETTE.ink;
@@ -179,7 +201,7 @@ export function drawInventoryStrip(ctx, state) {
   ctx.fillStyle = '#cfe3e0';
   ctx.fillText(state.selectedItem ? 'Click where to use it' : 'Click an item to select', 20, inv.y + 56);
 
-  const slots = Math.max(3, state.inventory.length);
+  const slots = Math.max(4, state.inventory.length);
   for (let i = 0; i < slots; i++) {
     const r = inventorySlotRect(i);
     const itemId = state.inventory[i];
@@ -207,7 +229,7 @@ export function drawInventoryStrip(ctx, state) {
   ctx.fillText('Click: walk & use  •  E: interact  •  Select an item, then click where to use it', 1168, inv.y + 34);
   ctx.font = `16px ${FONT_STACK}`;
   ctx.fillStyle = '#cfe3e0';
-  ctx.fillText('Arrows/WASD walk  •  1–3 dialogue  •  Esc: deselect', 1168, inv.y + 60);
+  ctx.fillText('Arrows/WASD walk  •  1–5 dialogue  •  M/H hands  •  Esc: deselect', 1168, inv.y + 60);
   const mb = state.ui.muteRect;
   ctx.fillStyle = state.muted ? '#8a4a3b' : PALETTE.panelTeal;
   ctx.strokeStyle = PALETTE.cream;
@@ -226,7 +248,9 @@ export function drawInventoryStrip(ctx, state) {
 export function drawEndingCard(ctx, state, t) {
   if (!state.flags.ending) return;
   ctx.save();
-  ctx.fillStyle = 'rgba(23,65,79,0.45)';
+  // A light dim only: the lit lanterns and the arriving ferry
+  // must stay vivid around the card — they are the ending.
+  ctx.fillStyle = 'rgba(23,65,79,0.26)';
   ctx.fillRect(0, 46, 1280, 452);
   const w = 560;
   const h = 240;
@@ -242,11 +266,20 @@ export function drawEndingCard(ctx, state, t) {
   ctx.fillStyle = PALETTE.ink;
   ctx.textAlign = 'center';
   ctx.font = `bold 52px ${FONT_STACK}`;
-  ctx.fillText('THE END', 640, y + 76);
-  ctx.font = `22px ${FONT_STACK}`;
-  ctx.fillText('The bell rang, the ferry came home,', 640, y + 122);
-  ctx.fillText('and Mina kept the pier\'s promise.', 640, y + 152);
-  const btn = { x: 640 - 110, y: y + 172, w: 220, h: 46 };
+  ctx.fillText('THE END', 640, y + 70);
+  ctx.font = `21px ${FONT_STACK}`;
+  // The epilogue keeps Mina's promise: a double toll for Sari's
+  // boat reads differently from one true toll for the ferry.
+  if (state.flags.promisedDoubleBell) {
+    ctx.fillText('The bell rang twice — for the ferry,', 640, y + 110);
+    ctx.fillText('and for Sari\'s boat — and both lanterns', 640, y + 138);
+    ctx.fillText('guided them home through the dusk.', 640, y + 166);
+  } else {
+    ctx.fillText('The bell rang true at 6:40, both lanterns', 640, y + 110);
+    ctx.fillText('shone, and the ferry came home —', 640, y + 138);
+    ctx.fillText('Mina kept the pier\'s promise.', 640, y + 166);
+  }
+  const btn = { x: 640 - 110, y: y + 180, w: 220, h: 46 };
   state.ui.playAgainRect = btn;
   ctx.fillStyle = PALETTE.selected;
   ctx.strokeStyle = PALETTE.ink;
@@ -282,10 +315,13 @@ export function drawTitleCard(ctx, state) {
   ctx.font = `bold 44px ${FONT_STACK}`;
   ctx.fillText('Mina and the Tide Clock', 640, y + 72);
   ctx.font = `21px ${FONT_STACK}`;
-  ctx.fillText('Restart the tide clock so its bell can', 640, y + 114);
-  ctx.fillText('guide the evening ferry home before dark.', 640, y + 142);
+  ctx.fillText('Restart the tide clock so its bell can', 640, y + 110);
+  ctx.fillText('guide the evening ferry home before dark.', 640, y + 138);
+  ctx.font = `16px ${FONT_STACK}`;
+  ctx.fillStyle = '#5a6a72';
+  ctx.fillText('Oil the crank · wind the clock · set the hands to 6:40 · light the lanterns', 640, y + 164);
   ctx.font = `bold 23px ${FONT_STACK}`;
   ctx.fillStyle = '#b5522f';
-  ctx.fillText('Click to begin', 640, y + 182);
+  ctx.fillText('Click to begin', 640, y + 192);
   ctx.restore();
 }

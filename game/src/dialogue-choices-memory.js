@@ -1,6 +1,7 @@
 // Dialogue with Ferryman Darma — and his memory. He remembers whether
-// Mina met him, whether she returned his spectacles, and whether the
-// bell has rung; his lines change permanently at each step.
+// Mina met him, whether she returned his spectacles, what she promised
+// about the bell, and whether the lanterns are lit; his lines change
+// permanently at each step, and the epilogue keeps her promise.
 
 export function openDialogue(state, speaker, text, choices = []) {
   state.dialogue = { speaker, text, choices };
@@ -14,13 +15,33 @@ export function darmaRemembersSpectacles(state) {
   return state.flags.spectaclesGiven === true;
 }
 
+// The small memory tag the dialogue box shows while Darma speaks:
+// proof, on screen, that this NPC remembers what Mina did.
+export function darmaMemoryTag(state) {
+  const f = state.flags;
+  if (f.spectaclesGiven && f.promiseMade && f.promisedDoubleBell) {
+    return 'Darma remembers: spectacles returned · double bell promised for Sari';
+  }
+  if (f.spectaclesGiven && f.promiseMade) {
+    return 'Darma remembers: spectacles returned · one bell for the ferry';
+  }
+  if (f.spectaclesGiven) return 'Darma remembers: you returned his spectacles';
+  if (f.metDarma) return 'Darma remembers: you promised to find his spectacles';
+  return null;
+}
+
 export function startDialogueWithDarma(state) {
   const f = state.flags;
   if (f.bellRung) {
+    const lanternsDone = f.lanternWestLit && f.lanternEastLit;
     openDialogue(
       state,
       'Ferryman Darma',
-      'You remembered my spectacles, Mina — and the ferry remembered the way home.',
+      lanternsDone
+        ? (f.promisedDoubleBell
+          ? 'Twice the bell spoke, and both lanterns shine — Sari\'s boat and my ferry will both find this pier tonight. You kept every promise, Mina.'
+          : 'The bell rang true and the lanterns shine — my ferry found the way home. You remembered my spectacles, Mina, and she remembered the pier.')
+        : 'The bell spoke, Mina — now light both dock lanterns with your matches, so the ferry can see the pier through the mist.',
       [
         { label: 'We did it, Darma.', action: 'epilogue-thanks' },
         { label: 'Will you cross tonight?', action: 'epilogue-cross' },
@@ -30,16 +51,22 @@ export function startDialogueWithDarma(state) {
     return;
   }
   if (f.spectaclesGiven) {
+    const choices = [
+      { label: 'What does the chart say?', action: 'chart-after' },
+      { label: 'Is the ferry still waiting?', action: 'ferry-after' },
+      { label: 'About the clock…', action: 'clock-after' },
+    ];
+    if (!f.promiseMade) {
+      choices.push({ label: 'Promise: ring twice for Sari', action: 'promise-double-bell' });
+    }
+    choices.push({ label: 'Leave', action: 'leave' });
     openDialogue(
       state,
       'Ferryman Darma',
-      'These old eyes thank you, Mina. The chart says the tide turns within the hour — wind that clock, and my ferry will come.',
-      [
-        { label: 'What does the chart say?', action: 'chart-after' },
-        { label: 'Is the ferry still waiting?', action: 'ferry-after' },
-        { label: 'About the clock…', action: 'clock-after' },
-        { label: 'Leave', action: 'leave' },
-      ],
+      f.clockWound
+        ? 'The clock ticks, Mina — now set its hands to 6:40, the chart\'s high tide, and the bell will do the rest.'
+        : 'These old eyes thank you, Mina. The chart says HIGH TIDE 6:40 — oil the crank, wind the clock, set the hands, and my ferry will come.',
+      choices,
     );
     return;
   }
@@ -114,11 +141,33 @@ export function chooseDialogueOption(state, index) {
         [{ label: 'Leave', action: 'leave' }],
       );
       return action;
+    case 'promise-double-bell':
+      f.promisedDoubleBell = true;
+      f.promiseMade = true;
+      openDialogue(
+        state,
+        'Ferryman Darma',
+        'Twice, then — once for the ferry, once for Sari. She\'ll hear it across the water and know her old father still keeps this pier. Wind the clock, Mina: oil, key, hands to 6:40.',
+        [{ label: 'Oil, key, 6:40. I\'m on it.', action: 'leave' }],
+      );
+      return action;
+    case 'promise-single-bell':
+      f.promisedDoubleBell = false;
+      f.promiseMade = true;
+      openDialogue(
+        state,
+        'Ferryman Darma',
+        'One true toll for the ferry, then. Sari knows these waters — she\'ll forgive an old man his one bell. Oil the crank, wind the clock, set the hands to 6:40.',
+        [{ label: 'One bell, rung true.', action: 'leave' }],
+      );
+      return action;
     case 'chart-after':
       openDialogue(
         state,
         'Ferryman Darma',
-        'High tide within the hour, and the mist thinning. The moment your bell rings, I\'ll bring her in. Mind the crank, though — rust hates haste.',
+        f.promiseMade && f.promisedDoubleBell
+          ? 'HIGH TIDE 6:40, plain as print. Set the hands to 6:40 and ring twice — Sari is listening for that second toll, Mina.'
+          : 'HIGH TIDE 6:40, plain as print — and the mist thinning. Set the hands to 6:40, ring the bell, then light the lanterns and I\'ll bring her in.',
         [{ label: 'Leave', action: 'leave' }],
       );
       return action;
@@ -126,9 +175,11 @@ export function chooseDialogueOption(state, index) {
       openDialogue(
         state,
         'Ferryman Darma',
-        f.oiled
-          ? 'You\'ve oiled the crank — good. Now the Brass Key, a steady turn, and listen for the bell.'
-          : 'The crank rusted over the wet season. A drop of oil first, Mina — the key alone will only strain it.',
+        f.clockWound
+          ? 'Wound and ticking — now the hands, Mina. Click the clock face: right side for minutes, left for hours, until they read 6:40.'
+          : f.oiled
+            ? 'You\'ve oiled the crank — good. Now the Brass Key, a steady wind, then set the hands to 6:40.'
+            : 'The crank rusted over the wet season. A drop of oil first, Mina — the key alone will only strain it.',
         [{ label: 'Leave', action: 'leave' }],
       );
       return action;
@@ -136,7 +187,9 @@ export function chooseDialogueOption(state, index) {
       openDialogue(
         state,
         'Ferryman Darma',
-        'We did. Your father would have rung that bell the same way — story first, then the key. You\'re a keeper now, Mina.',
+        f.promisedDoubleBell
+          ? 'We did — and Sari heard her second toll. Your father would have rung it the same way: story first, then the key, then the promise kept. You\'re a keeper now, Mina.'
+          : 'We did. Your father would have rung that bell the same way — story first, then the key. You\'re a keeper now, Mina.',
         [{ label: 'Leave', action: 'leave' }],
       );
       return action;
@@ -144,7 +197,9 @@ export function chooseDialogueOption(state, index) {
       openDialogue(
         state,
         'Ferryman Darma',
-        'Within the hour, lanterns lit and bell still warm. First crossing of the night is yours, keeper\'s daughter.',
+        f.promisedDoubleBell
+          ? 'Within the hour — and Sari\'s boat behind her, guided by the same light. First crossing of the night is yours, keeper\'s daughter.'
+          : 'Within the hour, lanterns lit and bell still warm. First crossing of the night is yours, keeper\'s daughter.',
         [{ label: 'Leave', action: 'leave' }],
       );
       return action;

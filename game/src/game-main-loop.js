@@ -28,6 +28,17 @@ import {
 } from './hud-objective-inventory.js';
 import { createPierAmbience } from './sound-ambience-webaudio.js';
 import { stageShotScene } from './shots-stage-scenes.js';
+import { drawRepairChecklistHud } from './hud-repair-checklist.js';
+import {
+  createClockHands,
+  drawClockHandsPuzzle,
+  handleClockHandsClick,
+  advanceMinuteHand,
+  advanceHourHand,
+  tryRingBellAtChartTime,
+  closeClockHandsPuzzle,
+} from './puzzle-clock-hands.js';
+import { bothDockLanternsLit } from './puzzle-lantern-chain.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -47,6 +58,9 @@ function freshState() {
     hoverHotspotId: null,
     hoverLabel: null,
     clockWinding: 0,
+    hands: createClockHands(),
+    handsPuzzleOpen: false,
+    handsFeedback: '',
     ferryApproach: 0,
     endingTimer: 0,
     started: false,
@@ -54,6 +68,8 @@ function freshState() {
     ui: {
       choiceRects: [],
       hoverChoice: -1,
+      handsButtons: [],
+      hoverHandsButton: null,
       muteRect: { x: 1184, y: 626, w: 82, h: 34 },
       playAgainRect: null,
     },
@@ -106,6 +122,12 @@ function handleClick(x, y) {
   if (!state.started) {
     state.started = true;
     minaSays(state, 'The tide clock stopped again. The ferry needs its bell before dark.');
+    return;
+  }
+  // The clock-hands puzzle holds the scene until Mina steps back.
+  if (state.handsPuzzleOpen) {
+    handleClockHandsClick(state, x, y, ambience);
+    setStatus(state.handsFeedback || 'Set the hands to 6:40');
     return;
   }
   if (state.flags.ending && pointInRect(x, y, state.ui.playAgainRect)) {
@@ -165,7 +187,11 @@ canvas.addEventListener('pointermove', (event) => {
   for (const r of state.ui.choiceRects) {
     if (pointInRect(p.x, p.y, r)) state.ui.hoverChoice = r.index;
   }
-  canvas.style.cursor = hotspot || state.ui.hoverChoice >= 0 ? 'pointer' : 'default';
+  state.ui.hoverHandsButton = null;
+  for (const b of state.ui.handsButtons) {
+    if (pointInRect(p.x, p.y, b)) state.ui.hoverHandsButton = b.id;
+  }
+  canvas.style.cursor = hotspot || state.ui.hoverChoice >= 0 || state.ui.hoverHandsButton ? 'pointer' : 'default';
 });
 
 canvas.addEventListener('pointerdown', (event) => {
@@ -178,6 +204,15 @@ const heldKeys = new Set();
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   heldKeys.add(key);
+  // Hands-puzzle keys: M turns minutes, H turns hours, Enter rings.
+  if (state.handsPuzzleOpen) {
+    if (key === 'm') advanceMinuteHand(state, ambience);
+    else if (key === 'h') advanceHourHand(state, ambience);
+    else if (key === 'enter' || key === 'e') tryRingBellAtChartTime(state, ambience);
+    else if (key === 'escape') closeClockHandsPuzzle(state);
+    setStatus(state.handsFeedback || 'Set the hands to 6:40');
+    return;
+  }
   if (key === 'escape') {
     if (state.selectedItem) deselectInventoryItem(state);
     else if (state.dialogue && state.dialogue.choices.length === 0) closeDialogue(state);
@@ -193,7 +228,7 @@ window.addEventListener('keydown', (event) => {
       const near = nearestHotspot(state);
       if (near) interactWithHotspot(near);
     }
-  } else if (['1', '2', '3'].includes(key)) {
+  } else if (['1', '2', '3', '4', '5'].includes(key)) {
     if (state.dialogue && state.dialogue.choices.length > 0) handleChoice(Number(key) - 1);
   }
 });
@@ -212,16 +247,18 @@ function updateKeyboardWalk(dt) {
 }
 
 function update(dt) {
-  updateKeyboardWalk(dt);
+  if (!state.handsPuzzleOpen) updateKeyboardWalk(dt);
   updateMinaWalk(state.mina, dt);
   if (state.clockWinding > 0 && !state.flags.clockRunning) {
     state.clockWinding += dt / CLOCK_WIND_SECONDS;
     if (state.clockWinding >= 1) finishWindingClock(state, ambience);
   }
-  if (state.flags.bellRung && state.ferryApproach < 1) {
+  // The bell turns the ferry toward the pier; both lanterns lit
+  // draw her all the way in. The ending waits for her arrival.
+  if (state.flags.bellRung && bothDockLanternsLit(state) && state.ferryApproach < 1) {
     state.ferryApproach = Math.min(1, state.ferryApproach + dt / FERRY_APPROACH_SECONDS);
   }
-  if (state.flags.bellRung && !state.flags.ending) {
+  if (state.flags.bellRung && bothDockLanternsLit(state) && state.ferryApproach >= 1 && !state.flags.ending) {
     state.endingTimer += dt;
     if (state.endingTimer > ENDING_CARD_DELAY) state.flags.ending = true;
   }
@@ -254,7 +291,11 @@ function draw(t) {
   drawInventoryStrip(ctx, state);
   drawEndingCard(ctx, state, t);
   drawTitleCard(ctx, state);
-  drawHoverLabel(ctx, state);
+  drawClockHandsPuzzle(ctx, state, t);
+  // The repair checklist draws last so its progress stays bright
+  // even while the hands puzzle dims the scene behind it.
+  drawRepairChecklistHud(ctx, state);
+  if (!state.handsPuzzleOpen) drawHoverLabel(ctx, state);
   ctx.restore();
 }
 
@@ -308,6 +349,13 @@ window.__pac = {
   interact(hotspotId) {
     const h = hotspotById(hotspotId);
     if (h) interactWithHotspot(h);
+  },
+  advanceHands(kind) {
+    if (kind === 'minute') advanceMinuteHand(state, ambience);
+    else if (kind === 'hour') advanceHourHand(state, ambience);
+  },
+  ringBell() {
+    return tryRingBellAtChartTime(state, ambience);
   },
   reset() {
     resetGame();

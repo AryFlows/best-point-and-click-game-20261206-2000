@@ -4,6 +4,7 @@
 export const INVENTORY_ITEMS = {
   spectacles: { id: 'spectacles', label: 'Spectacles', short: 'Darma\'s spectacles' },
   oilcan: { id: 'oilcan', label: 'Oil Can', short: 'lamp oil, half full' },
+  matches: { id: 'matches', label: 'Matches', short: 'a matchbox for the dock lanterns' },
   brasskey: { id: 'brasskey', label: 'Brass Key', short: 'the clock\'s winding key' },
 };
 
@@ -11,6 +12,7 @@ export function pickupInventoryItem(state, itemId) {
   if (!state.inventory.includes(itemId)) state.inventory.push(itemId);
   if (itemId === 'spectacles') state.flags.hasSpectacles = true;
   if (itemId === 'oilcan') state.flags.hasOil = true;
+  if (itemId === 'matches') state.flags.hasMatches = true;
   if (itemId === 'brasskey') state.flags.hasKey = true;
 }
 
@@ -107,6 +109,34 @@ export function drawInventoryIcon(ctx, itemId, x, y, s) {
     ctx.fillStyle = '#ffd98a';
     ctx.beginPath();
     ctx.arc(-15, -4, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (itemId === 'matches') {
+    // A matchbox with two matches leaning out, tips ready to strike.
+    ctx.fillStyle = '#b5522f';
+    ctx.fillRect(-18, -4, 36, 18);
+    ctx.fillStyle = '#8f3d20';
+    ctx.fillRect(-18, -4, 36, 5);
+    ctx.fillStyle = '#fff6e3';
+    ctx.font = 'bold 8.5px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('MATCHES', 0, 10);
+    ctx.strokeStyle = '#e8c98a';
+    ctx.lineWidth = 3.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-6, -4);
+    ctx.lineTo(-11, -17);
+    ctx.moveTo(4, -4);
+    ctx.lineTo(2, -19);
+    ctx.stroke();
+    ctx.fillStyle = '#c23b2a';
+    ctx.beginPath();
+    ctx.arc(-11, -18, 3.2, 0, Math.PI * 2);
+    ctx.arc(2, -20, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd98a';
+    ctx.beginPath();
+    ctx.arc(2, -21, 1.6, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

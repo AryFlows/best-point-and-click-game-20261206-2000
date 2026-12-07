@@ -1,9 +1,13 @@
 // Deterministic staged scenes for the entry screenshots (?shot=NAME).
 // Each stage puts the real game state into a story moment and lets the
-// real renderer paint it — the screenshots are the game's own output.
+// real renderer paint it — the screenshots are the game's own output:
+// the repair checklist mid-progress, Darma's promise choice with his
+// memory tag, the clock-hands puzzle at 6:25 chasing 6:40, and the
+// lantern-lit ending with the ferry home.
 
 import { pickupInventoryItem } from './inventory-pickup-use.js';
 import { openDialogue } from './dialogue-choices-memory.js';
+import { openClockHandsPuzzle } from './puzzle-clock-hands.js';
 
 export function stageShotScene(name, state) {
   const f = state.flags;
@@ -19,26 +23,35 @@ export function stageShotScene(name, state) {
   state.mina.pendingAction = null;
 
   if (name === 'cover') {
-    // Mid-game money shot: key in hand, crank oiled, whole pier readable.
+    // Mid-repair money shot: crank freed (checklist 1/4), key and
+    // matches in hand, the chart's 6:40 readable, whole pier alive.
     f.examinedClock = true;
     f.metDarma = true;
     f.cratesExamined = true;
     f.spectaclesGiven = true;
+    f.promiseMade = true;
+    f.promisedDoubleBell = true;
     f.oiled = true;
     pickupInventoryItem(state, 'oilcan');
+    pickupInventoryItem(state, 'matches');
     pickupInventoryItem(state, 'brasskey');
     state.mina.x = 560;
     state.mina.y = 505;
     state.mina.facing = 1;
-    openDialogue(state, 'Mina', 'The tide clock stopped again. The ferry needs its bell before dark.', []);
+    openDialogue(state, 'Mina', 'Crank\'s free. Wind the clock, set the hands to 6:40 — and ring twice for Sari.', []);
     return;
   }
 
   if (name === 'dialogue') {
-    // Talking with Darma: his plea, three choices, spectacles in hand.
+    // The promise moment: spectacles returned, Darma reads 6:40 and
+    // asks for a double toll — his memory tag shows on the box.
     f.examinedClock = true;
     f.metDarma = true;
-    pickupInventoryItem(state, 'spectacles');
+    f.cratesExamined = true;
+    f.spectaclesGiven = true;
+    pickupInventoryItem(state, 'oilcan');
+    pickupInventoryItem(state, 'matches');
+    pickupInventoryItem(state, 'brasskey');
     state.mina.x = 692;
     state.mina.y = 505;
     state.mina.facing = 1;
@@ -46,46 +59,60 @@ export function stageShotScene(name, state) {
     openDialogue(
       state,
       'Ferryman Darma',
-      'My spectacles, Mina — without them the tide chart is a blur, and the ferry waits in the mist.',
+      'My spectacles! Now the chart reads plain: HIGH TIDE 6:40. And Mina — my daughter Sari\'s boat crosses tonight too. Ring the bell twice for her?',
       [
-        { label: 'Why hasn\'t the ferry come?', action: 'ferry-why' },
-        { label: 'Can you read the tide chart?', action: 'chart-before' },
-        { label: 'Give Spectacles to Darma', action: 'give-spectacles' },
+        { label: 'Promise: ring twice for Sari', action: 'promise-double-bell' },
+        { label: 'Just tonight\'s ferry, Darma', action: 'promise-single-bell' },
+        { label: 'Thank you, Darma.', action: 'chart-after' },
       ],
     );
     return;
   }
 
   if (name === 'puzzle') {
-    // Winding the clock: Mina at the tower, key selected, hands sweeping.
+    // The hands mini-puzzle mid-solve: 6:25 chasing the chart's
+    // 6:40, checklist showing steps 1–2 done and step 3 current.
     f.examinedClock = true;
     f.metDarma = true;
     f.cratesExamined = true;
     f.spectaclesGiven = true;
+    f.promiseMade = true;
+    f.promisedDoubleBell = true;
     f.oiled = true;
+    f.clockWound = true;
     pickupInventoryItem(state, 'oilcan');
+    pickupInventoryItem(state, 'matches');
     pickupInventoryItem(state, 'brasskey');
-    state.selectedItem = 'brasskey';
     state.mina.x = 930;
     state.mina.y = 505;
     state.mina.facing = 1;
-    state.clockWinding = 0.45;
-    openDialogue(state, 'Mina', 'The oiled crank turns — the tide clock wakes!', []);
+    state.hands = { hour: 6, minute: 25 };
+    openClockHandsPuzzle(state);
+    state.handsFeedback = 'The hands read 6:25. The chart says 6:40.';
     return;
   }
 
   if (name === 'ending') {
-    // The bell has rung: ferry approaching, Darma's epilogue, THE END card.
+    // Both lanterns lit, the double toll rung, the ferry home with
+    // lit windows — checklist 4/4 and the promise kept in the card.
     f.examinedClock = true;
     f.metDarma = true;
     f.cratesExamined = true;
     f.spectaclesGiven = true;
+    f.promiseMade = true;
+    f.promisedDoubleBell = true;
     f.oiled = true;
+    f.clockWound = true;
+    f.handsSet = true;
     f.clockRunning = true;
     f.bellRung = true;
+    f.lanternWestLit = true;
+    f.lanternEastLit = true;
     f.ending = true;
     pickupInventoryItem(state, 'oilcan');
+    pickupInventoryItem(state, 'matches');
     pickupInventoryItem(state, 'brasskey');
+    state.hands = { hour: 6, minute: 40 };
     state.ferryApproach = 1;
     state.mina.x = 700;
     state.mina.y = 505;
@@ -93,7 +120,7 @@ export function stageShotScene(name, state) {
     openDialogue(
       state,
       'Ferryman Darma',
-      'You remembered my spectacles, Mina — and the ferry remembered the way home.',
+      'Twice the bell spoke, and both lanterns shine — Sari\'s boat and my ferry will both find this pier tonight.',
       [
         { label: 'We did it, Darma.', action: 'epilogue-thanks' },
         { label: 'Will you cross tonight?', action: 'epilogue-cross' },

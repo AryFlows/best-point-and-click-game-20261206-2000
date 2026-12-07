@@ -11,9 +11,9 @@ export const HOTSPOTS_PIER = [
     tagAt: { x: 985, y: 66 },
     walkTo: { x: 930, y: 508 },
     examineLines: [
-      'The tide clock stopped at ten past six. The crank is rusted stiff — and the winding key is missing.',
-      'Father carved these tide marks himself. When the bell rings, the ferry knows the pier is awake.',
-      'Up close, the crank\'s rust is fresh over old oil. A fresh drop of lamp oil would free it in a breath.',
+      'The tide clock stopped at ten past six — its hands still read 6:10. The crank is rusted stiff, and the winding key is missing.',
+      'Father carved these Roman numerals and tide marks himself. The amber mark waits at 6:40: the high-tide hour the bell must ring on.',
+      'Up close, the crank\'s rust is fresh over old oil. A fresh drop of lamp oil would free it in a breath — then wind it, and set the hands to the chart.',
     ],
   },
   {
@@ -33,11 +33,12 @@ export const HOTSPOTS_PIER = [
     label: 'Wooden Crates',
     verb: 'Examine',
     rect: { x: 118, y: 368, w: 168, h: 132 },
-    tagAt: { x: 202, y: 352 },
+    tagAt: { x: 186, y: 360 },
     walkTo: { x: 230, y: 510 },
     examineLines: [
-      'Salt fish, rope, lamp wicks... and something metal glinting between the crates.',
+      'Salt fish, rope, lamp wicks... something metal glinting between the crates, and a matchbox tucked under the wicks.',
       'The top crate is stencilled "SENJA — HANDLE WITH CARE". Father\'s handwriting, from before the storm year.',
+      'Only rope and salt fish now. The crates gave up their oil and their matches.',
     ],
   },
   {
@@ -60,8 +61,30 @@ export const HOTSPOTS_PIER = [
     tagAt: { x: 1146, y: 428 },
     walkTo: { x: 1108, y: 508 },
     examineLines: [
-      'The ferry bell only rings when the tide clock turns it. No clock, no bell — and the ferry drifts past in the dark.',
-      'The lantern beside the bell is polished bright. Darma tends it every dusk, clock or no clock.',
+      'The ferry bell only rings when the tide clock\'s hands reach the chart\'s hour. No 6:40, no bell — and the ferry drifts past in the dark.',
+      'The lantern beside the bell is polished bright. Darma tends it every dusk — but the two dock lanterns are Mina\'s to light tonight.',
+    ],
+  },
+  {
+    id: 'lanternwest',
+    label: 'West Lantern',
+    verb: 'Examine',
+    rect: { x: 304, y: 352, w: 52, h: 76 },
+    tagAt: { x: 336, y: 314 },
+    walkTo: { x: 330, y: 506 },
+    examineLines: [
+      'The west dock lantern, trimmed and dark. It lights the ferry\'s way in — once the bell has rung.',
+    ],
+  },
+  {
+    id: 'lanterneast',
+    label: 'East Lantern',
+    verb: 'Examine',
+    rect: { x: 594, y: 352, w: 52, h: 76 },
+    tagAt: { x: 620, y: 338 },
+    walkTo: { x: 620, y: 506 },
+    examineLines: [
+      'The east dock lantern, polished and dark. With its twin lit, the whole pier shines for the ferry.',
     ],
   },
   {
@@ -69,7 +92,7 @@ export const HOTSPOTS_PIER = [
     label: 'Sea & Gulls',
     verb: 'Examine',
     rect: { x: 30, y: 96, w: 420, h: 210 },
-    tagAt: { x: 240, y: 84 },
+    tagAt: { x: 470, y: 96 },
     walkTo: { x: 240, y: 500 },
     examineLines: [
       'The ferry waits out in the mist, its lantern small and patient. It needs the bell to find the pier.',

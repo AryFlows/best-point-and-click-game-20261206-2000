@@ -1,7 +1,12 @@
 // Mina and the Tide Clock — make.fun entry hand-in (Node 22, stdlib only).
 // Copies this repo's game/ and screenshots/ into the output directory and
 // writes dossier.json there with the vendored make.fun library, so the
-// judge reads exactly the files this repository ships.
+// judge reads exactly the files this repository ships. The game itself:
+// a painted dusk pier with a walking character, eight usable hotspots,
+// branching dialogue with an NPC who remembers (spectacles, promises),
+// a four-item inventory, a story puzzle chain (oil → wind → set the
+// hands to HIGH TIDE 6:40 → bell → lanterns) with visible checklist
+// progress, and cursor labels that name every pairing.
 //
 // Local run:  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // Local play: node serve.ts  →  http://localhost:8080
